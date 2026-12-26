@@ -1,0 +1,603 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="theme-color" content="#0f1115">
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+  <meta http-equiv="Pragma" content="no-cache">
+  <meta http-equiv="Expires" content="0">
+  <title>1 / 2</title>
+  <style>
+    :root {
+      --bg: #0f1115;
+      --surface: #171a21;
+      --border: #262b36;
+      --text: #f3f4f6;
+      --muted: #9ca3af;
+      --btn-1: #2563eb;
+      --btn-1-active: #1d4ed8;
+      --btn-2: #1e293b;
+      --btn-2-active: #334155;
+      --playing: #dc2626;
+      --playing-active: #b91c1c;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+    }
+
+    body {
+      padding:
+        max(12px, env(safe-area-inset-top))
+        max(12px, env(safe-area-inset-right))
+        max(12px, env(safe-area-inset-bottom))
+        max(12px, env(safe-area-inset-left));
+    }
+
+    .grid {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      width: 100%;
+      height: 100%;
+    }
+
+    .big-btn {
+      position: relative;
+      flex: 1;
+      width: 100%;
+      border: 1px solid var(--border);
+      border-radius: 28px;
+      color: #ffffff;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      touch-action: manipulation;
+      transition: transform 0.08s ease, background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .big-btn.one {
+      background: var(--btn-1);
+      border-color: rgba(255, 255, 255, 0.14);
+    }
+
+    .big-btn.one:active {
+      background: var(--btn-1-active);
+      transform: scale(0.985);
+    }
+
+    .big-btn.two {
+      background: var(--btn-2);
+      border-color: #334155;
+    }
+
+    .big-btn.two:active {
+      background: var(--btn-2-active);
+      transform: scale(0.985);
+    }
+
+    .big-btn.playing {
+      background: var(--playing);
+      border-color: rgba(255, 255, 255, 0.25);
+    }
+
+    .big-btn.playing:active {
+      background: var(--playing-active);
+      transform: scale(0.985);
+    }
+
+    .num {
+      font-size: clamp(96px, 28vw, 160px);
+      font-weight: 800;
+      line-height: 1;
+      letter-spacing: -0.04em;
+    }
+
+    .state {
+      font-size: 16px;
+      font-weight: 600;
+      color: rgba(255, 255, 255, 0.85);
+      min-height: 22px;
+      padding: 0 18px;
+      text-align: center;
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .gear {
+      position: fixed;
+      top: 50%;
+      right: max(18px, env(safe-area-inset-right));
+      transform: translateY(-50%);
+      width: 46px;
+      height: 46px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      background: rgba(15, 17, 21, 0.92);
+      color: #f3f4f6;
+      font-size: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      z-index: 10;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      touch-action: manipulation;
+    }
+
+    .gear:active {
+      transform: translateY(-50%) scale(0.92);
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.65);
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      z-index: 20;
+      padding: 12px;
+      padding-bottom: max(12px, env(safe-area-inset-bottom));
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal {
+      width: 100%;
+      max-width: 420px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 18px;
+      color: var(--text);
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6);
+    }
+
+    .modal h2 {
+      font-size: 18px;
+      margin-bottom: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .close-btn {
+      border: 0;
+      background: #262b36;
+      color: #fff;
+      border-radius: 10px;
+      padding: 6px 12px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin: 12px 0;
+      font-size: 15px;
+    }
+
+    .row label {
+      color: var(--text);
+      flex: none;
+    }
+
+    .row select,
+    .row input[type="range"] {
+      max-width: 62%;
+      width: 100%;
+      font-size: 15px;
+    }
+
+    .row select {
+      background: #0f1115;
+      color: #fff;
+      border: 1px solid #334155;
+      border-radius: 10px;
+      padding: 8px 10px;
+    }
+
+    .hint {
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.4;
+      margin-top: 10px;
+    }
+
+    .val {
+      color: var(--muted);
+      font-size: 13px;
+      min-width: 44px;
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+  </style>
+</head>
+<body>
+  <main class="grid">
+    <button id="btn1" class="big-btn one" type="button" data-folder="1">
+      <span class="num">1</span>
+      <span class="state" id="state1"></span>
+    </button>
+
+    <button id="btn2" class="big-btn two" type="button" data-folder="2">
+      <span class="num">2</span>
+      <span class="state" id="state2"></span>
+    </button>
+  </main>
+
+  <button id="gearBtn" class="gear" type="button" aria-label="Настройки голоса">⚙</button>
+
+  <div id="modalBackdrop" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal">
+      <h2>
+        <span>Настройки голоса</span>
+        <button id="closeModal" class="close-btn" type="button">Готово</button>
+      </h2>
+      <div class="row">
+        <label for="vs">Голос</label>
+        <select id="vs"></select>
+      </div>
+      <div class="row">
+        <label for="rate">Скорость</label>
+        <input id="rate" type="range" min="0.6" max="1.2" step="0.05" value="0.85">
+        <span class="val" id="rateVal">0.85</span>
+      </div>
+      <div class="row">
+        <label for="gap">Пауза</label>
+        <input id="gap" type="range" min="0" max="1200" step="100" value="500">
+        <span class="val" id="gapVal">500</span>
+      </div>
+      <div class="hint">
+        Лучший голос на iPhone: Настройки → Универсальный доступ → Речь → Голоса → Русский → скачай Milena/Yuri (Расширенный или Премиум), затем выбери здесь. Если голоса нет в списке, открой сайт в Safari и перезагрузи страницу.
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const FALLBACK_FILE = 'text.txt';
+    const syn = window.speechSynthesis;
+
+    const btn1 = document.getElementById('btn1');
+    const btn2 = document.getElementById('btn2');
+    const state1 = document.getElementById('state1');
+    const state2 = document.getElementById('state2');
+    const gearBtn = document.getElementById('gearBtn');
+    const modalBackdrop = document.getElementById('modalBackdrop');
+    const closeModal = document.getElementById('closeModal');
+    const vs = document.getElementById('vs');
+    const rateInput = document.getElementById('rate');
+    const gapInput = document.getElementById('gap');
+    const rateVal = document.getElementById('rateVal');
+    const gapVal = document.getElementById('gapVal');
+
+    let voices = [];
+    let session = 0;
+    let activeFolder = null;
+    let unlocked = false;
+
+    const buttons = {
+      '1': { btn: btn1, state: state1 },
+      '2': { btn: btn2, state: state2 }
+    };
+
+    // Restore saved settings
+    if (localStorage.rate) {
+      rateInput.value = localStorage.rate;
+      rateVal.textContent = localStorage.rate;
+    }
+    if (localStorage.gap) {
+      gapInput.value = localStorage.gap;
+      gapVal.textContent = localStorage.gap;
+    }
+
+    function loadVoices() {
+      if (!syn) return;
+      const all = syn.getVoices();
+      voices = all.filter(v =>
+        /^ru|rus/i.test(v.lang) ||
+        /milena|yuri|katya|милена|юрий|катя|русск/i.test(v.name)
+      );
+      const rank = v =>
+        (/premium|премиум/i.test(v.name) ? 3 : /enhanced|улучш|расшир/i.test(v.name) ? 2 : 0) +
+        (/milena|yuri|юрий|милена/i.test(v.name) ? 1 : 0);
+      voices.sort((a, b) => rank(b) - rank(a));
+
+      const saved = localStorage.v || '';
+      vs.innerHTML =
+        '<option value="">Авто (по умолчанию)</option>' +
+        voices.map(v => `<option value="${v.voiceURI}">${v.name}</option>`).join('');
+      if (saved && voices.some(v => v.voiceURI === saved)) {
+        vs.value = saved;
+      }
+    }
+
+    loadVoices();
+    if (syn) {
+      syn.onvoiceschanged = loadVoices;
+      let tries = 0;
+      const iv = setInterval(() => {
+        loadVoices();
+        if (voices.length || ++tries > 10) clearInterval(iv);
+      }, 500);
+    }
+
+    vs.onchange = () => { localStorage.v = vs.value; };
+    rateInput.oninput = () => {
+      rateVal.textContent = rateInput.value;
+      localStorage.rate = rateInput.value;
+    };
+    gapInput.oninput = () => {
+      gapVal.textContent = gapInput.value;
+      localStorage.gap = gapInput.value;
+    };
+
+    gearBtn.onclick = () => modalBackdrop.classList.add('open');
+    closeModal.onclick = () => modalBackdrop.classList.remove('open');
+    modalBackdrop.onclick = (e) => {
+      if (e.target === modalBackdrop) modalBackdrop.classList.remove('open');
+    };
+
+    const DICT = [
+      ["ISO/IEC","и эс о, ай и си"],["ISO","и эс о"],["IEEE","ай трипл и"],["DHCP","ди эйч си пи"],["active/active","актив актив"],["active/passive","актив пассив"],
+      ["PDM/PLM","пи ди эм, пи эл эм"],["PHY","фай"],["Ping","пинг"],["POST","пост"],["QoS","кью о эс"],["RPO","эр пи о"],["RTO","эр ти о"],["RTT","эр ти ти"],
+      ["STEP","степ"],["UEFI","юэфи"],["VirtIO","вёртай о"],["VT-x","ви ти икс"],["AMD-V","эй эм ди ви"],["Wi-Fi","вай фай"],["x86-64","икс восемьдесят шесть, шестьдесят четыре"],
+      ["x64","икс шестьдесят четыре"],["x86","икс восемьдесят шесть"],["AMD64","эй эм ди шестьдесят четыре"],["ARM64","арм шестьдесят четыре"],["msconfig","эм эс конфиг"],
+      ["AD/DNS","эй ди, ди эн эс"],["AD","эй ди"],["DNS","ди эн эс"],["OU","о ю"],["BIOS","байос"],["CALS-","калс "],["CALS","калс"],["CHKDSK","чек диск"],["DS","ди эс"],
+      ["Ethernet","этернет"],["GPO","джи пи о"],["gpresult","джи пи резалт"],["Intel","интел"],["LLC","эл эл си"],["MAC","мак"],["Microsoft","майкрософт"],["OSI","о эс ай"],
+      ["Windows","виндовс"],["802.11","восемьсот два, точка, одиннадцать"],["802.3","восемьсот два, точка, три"],
+      ["БД","базы данных"],["ВМ","виртуальная машина"],["ГОСТ","гост"],["ЕСПД","е эс пэ дэ"],["ИС","информационная система"],["ОЗУ","оперативная память"],
+      ["ОС","операционная система"],["ПК","компьютер"],["ПО","программное обеспечение"],["РФК","эр эф ка"],["ЭМВОС","э эм вэ о эс"]
+    ];
+    const SORTED = DICT.slice().sort((a, b) => b[0].length - a[0].length);
+
+    function norm(s) {
+      s = s.replace(/^\uFEFF/, '');
+      s = s.replace(/[«»"“”„]/g, '');
+      SORTED.forEach(([k, v]) => {
+        const e = k.replace(/[.*+?^${}()|[\]\\\/]/g, '\\$&');
+        s = s.replace(
+          new RegExp('(^|[^A-Za-zА-Яа-яЁё0-9])' + e + '(?![A-Za-zА-Яа-яЁё0-9])', 'g'),
+          (m, p) => p + v
+        );
+      });
+      s = s
+        .replace(/(\d+)-битные/g, '$1 битные')
+        .replace(/\s[—–]\s/g, ', ')
+        .replace(/[()]/g, ', ')
+        .replace(/\//g, ' или ')
+        .replace(/(\d)\.(\d)/g, '$1 точка $2')
+        .replace(/\b32\b/g, 'тридцать два')
+        .replace(/\b64\b/g, 'шестьдесят четыре')
+        .replace(/\b30\b/g, 'тридцать')
+        .replace(/\b19\b/g, 'девятнадцать')
+        .replace(/\b12207\b/g, 'двенадцать тысяч двести семь')
+        .replace(/,\s*,/g, ',')
+        .replace(/\s+/g, ' ');
+      return s.trim();
+    }
+
+    function splitPhrases(text) {
+      text = norm(text);
+      const out = [];
+      const re = /[^.,;:!?—\r\n]+[.,;:!?—]*/g;
+      let m;
+      while ((m = re.exec(text))) {
+        const s = m[0].trim();
+        if (s) out.push({ s, long: /[.!?]$/.test(s) });
+      }
+      return out;
+    }
+
+    function decodeSafe(str) {
+      try { return decodeURIComponent(str); } catch { return str; }
+    }
+
+    async function fetchFolderText(folder) {
+      const noCacheHeaders = {
+        'Cache-Control': 'no-cache, no-store, must-revalidate',
+        'Pragma': 'no-cache'
+      };
+
+      // 1) Try Vercel serverless endpoint (reads any .txt file inside folder 1 or 2)
+      try {
+        const apiRes = await fetch(`/api/text?folder=${encodeURIComponent(folder)}&t=${Date.now()}`, {
+          cache: 'no-store',
+          headers: noCacheHeaders
+        });
+        if (apiRes.ok) {
+          const ct = apiRes.headers.get('content-type') || '';
+          if (ct.includes('application/json')) {
+            const data = await apiRes.json();
+            if (data && typeof data.text === 'string' && data.text.trim()) {
+              return { text: data.text, fileName: data.fileName || '' };
+            }
+          }
+        }
+      } catch {
+        // Fallback below
+      }
+
+      // 2) Try local directory listing (like site_ekazmen) for .txt files
+      let fileName = FALLBACK_FILE;
+      try {
+        const listRes = await fetch(`${folder}/?t=${Date.now()}`, {
+          cache: 'no-store',
+          headers: noCacheHeaders
+        });
+        if (listRes.ok && (listRes.headers.get('content-type') || '').includes('text/html')) {
+          const html = await listRes.text();
+          const doc = new DOMParser().parseFromString(html, 'text/html');
+          const links = Array.from(doc.querySelectorAll('a[href]'));
+          const files = [];
+          for (const link of links) {
+            const rawHref = link.getAttribute('href') || '';
+            if (!rawHref) continue;
+            if (rawHref.startsWith('?') || rawHref.startsWith('#')) continue;
+            if (rawHref === '../' || rawHref === './' || rawHref.endsWith('/')) continue;
+            if (/^https?:/i.test(rawHref)) continue;
+            if (rawHref.startsWith('/') && !decodeSafe(rawHref).includes(`/${folder}/`)) continue;
+
+            const clean = rawHref.split('?')[0].split('#')[0];
+            const name = decodeSafe(clean.split('/').pop());
+            if (!name || name === '.' || name === '..' || name.startsWith('.')) continue;
+            if (/\.txt$/i.test(name)) files.push(name);
+          }
+          if (files.length > 0) {
+            files.sort((a, b) => a.localeCompare(b, 'ru'));
+            fileName = files[0];
+          }
+        }
+      } catch {
+        fileName = FALLBACK_FILE;
+      }
+
+      // 3) Direct fetch of the resolved file (or fallback text.txt)
+      const fileUrl = `${folder}/${encodeURIComponent(fileName)}?t=${Date.now()}`;
+      const res = await fetch(fileUrl, { cache: 'no-store', headers: noCacheHeaders });
+      if (!res.ok) {
+        throw new Error(`HTTP ${res.status}`);
+      }
+      const text = await res.text();
+      return { text, fileName };
+    }
+
+    function unlockIOS() {
+      if (!syn || unlocked) return;
+      try {
+        const u = new SpeechSynthesisUtterance(' ');
+        u.volume = 0;
+        u.lang = 'ru-RU';
+        syn.speak(u);
+        unlocked = true;
+      } catch {
+        // Ignore
+      }
+    }
+
+    function stop() {
+      session++;
+      if (syn) syn.cancel();
+      activeFolder = null;
+      ['1', '2'].forEach(k => {
+        buttons[k].btn.classList.remove('playing');
+        buttons[k].state.textContent = '';
+      });
+    }
+
+    function say(parts, i, id, folder) {
+      if (id !== session) return;
+      if (i >= parts.length) {
+        stop();
+        return;
+      }
+      const p = parts[i];
+      const u = new SpeechSynthesisUtterance(p.s);
+      u.lang = 'ru-RU';
+      u.rate = +rateInput.value;
+      const v = voices.find(item => item.voiceURI === vs.value);
+      if (v) u.voice = v;
+
+      let done = false;
+      const next = () => {
+        if (done || id !== session) return;
+        done = true;
+        const g = +gapInput.value;
+        setTimeout(() => say(parts, i + 1, id, folder), p.long ? g : g / 2.5);
+      };
+      u.onend = next;
+      u.onerror = (e) => {
+        if (e.error === 'interrupted' || e.error === 'canceled') return;
+        next();
+      };
+      syn.speak(u);
+    }
+
+    async function handlePress(folder) {
+      if (!syn) {
+        buttons[folder].state.textContent = 'Озвучка не поддерживается';
+        return;
+      }
+
+      if (activeFolder === folder) {
+        stop();
+        return;
+      }
+
+      // Unlock speechSynthesis synchronously inside the tap gesture for iOS Safari
+      stop();
+      unlockIOS();
+
+      activeFolder = folder;
+      const id = session;
+      const ui = buttons[folder];
+      ui.btn.classList.add('playing');
+      ui.state.textContent = 'Загрузка…';
+
+      if (location.protocol === 'file:') {
+        ui.btn.classList.remove('playing');
+        ui.state.textContent = 'Открой через Vercel или http://localhost';
+        activeFolder = null;
+        return;
+      }
+
+      try {
+        const { text } = await fetchFolderText(folder);
+        if (id !== session) return;
+
+        const parts = splitPhrases(text);
+        if (parts.length === 0) {
+          stop();
+          ui.state.textContent = 'Файл пустой';
+          return;
+        }
+
+        ui.state.textContent = '■ Стоп';
+        say(parts, 0, id, folder);
+      } catch (err) {
+        if (id !== session) return;
+        stop();
+        ui.state.textContent = `Ошибка: ${err.message}`;
+      }
+    }
+
+    btn1.addEventListener('click', () => handlePress('1'));
+    btn2.addEventListener('click', () => handlePress('2'));
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) stop();
+    });
+  </script>
+</body>
+</html>
